@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Last First Day Full</title>
+<style>
+body { margin:0; background:black; font-family:monospace; overflow:hidden; display:flex; justify-content:center; align-items:center; height:100vh; }
+.terminal { padding:20px; font-size:24px; white-space:pre-wrap; width:100%; height:100%; overflow:auto; position:relative; z-index:2; color:#0F0; }
+.user { color:#00ff00; }
+.command { color:#ffffff; }
+canvas { position:fixed; top:0; left:0; width:100%; height:100%; z-index:1; }
+.center-content { display:none; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); text-align:center; color:white; z-index:3; opacity:0; transition:opacity 2s; }
+.center-content.show { opacity:1; }
+.center-content .big-text { font-size:64px; font-weight:bold; line-height:1.5; white-space:pre-line; }
+#logoContainer { display:none; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); z-index:4; }
+#logoContainer img { 
+  width:300px; 
+  max-width:80vw; 
+  filter: brightness(1.5) drop-shadow(0 0 20px #fff); /* glow effect */
+  animation: pulse 2s infinite alternate;
+}
+
+/* PULSING EFFECT */
+@keyframes pulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+</style>
+</head>
+<body>
+
+<canvas id="matrix"></canvas>
+<div class="terminal" id="terminal"></div>
+
+<div class="center-content" id="centerContent">
+  <div id="bigText" class="big-text"></div>
+</div>
+
+<div id="logoContainer">
+  <img src="https://png.pngtree.com/png-vector/20250330/ourlarge/pngtree-stylized-senior-class-of-2026-graduation-cap-design-with-distressed-text-png-image_15903727.png" alt="Graduation Logo">
+</div>
+
+<script>
+// MATRIX
+const canvas=document.getElementById('matrix');
+const ctx=canvas.getContext('2d');
+canvas.height=window.innerHeight;
+canvas.width=window.innerWidth;
+const letters='01';
+const fontSize=16;
+const columns=Math.floor(canvas.width/fontSize);
+const drops=Array(columns).fill(1);
+function drawMatrix(){
+  ctx.fillStyle='rgba(0,0,0,0.07)';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#0F0';
+  ctx.font=fontSize+'px monospace';
+  for(let i=0;i<drops.length;i++){
+    const text=letters.charAt(Math.floor(Math.random()*letters.length));
+    ctx.fillText(text,i*fontSize,drops[i]*fontSize);
+    if(drops[i]*fontSize>canvas.height && Math.random()>0.95) drops[i]=0;
+    drops[i]++;
+  }
+}
+setInterval(drawMatrix,25);
+
+// TERMINAL
+const terminal=document.getElementById('terminal');
+const centerContent=document.getElementById('centerContent');
+
+const fixedLines=[
+  {user:'guest@minia:~$', cmd:'echo "Celebrate the journey"'},
+  {user:'guest@minia:~$', cmd:'echo "It\'s the last first day of the journey — the last time for everything in this place."'},
+  {user:'guest@minia:~$', cmd:'echo "Marking our last first day with memories to treasure forever."'},
+  {user:'guest@minia:~$', cmd:'printf "0100100 01100101 01100001 01101100"'},
+  {user:'guest@minia:~$', cmd:'# binary stream continues...'}
+];
+
+function generateRandomLineVariant(){
+  const variants=[
+    ()=>{ let line=''; for(let i=0;i<40;i++) line+=Math.round(Math.random()); return {user:'guest@minia:~$', cmd:line}; },
+    ()=>{ return {user:'guest@minia:~$', cmd:'msfconsole'}; },
+    ()=>{ return {user:'guest@minia:~$', cmd:'hashid somehash123'}; }
+  ];
+  return variants[Math.floor(Math.random()*variants.length)]();
+}
+
+for(let j=0;j<5;j++) fixedLines.push(generateRandomLineVariant());
+
+let i=0;
+
+function typeChar(element,text,index,delay,callback){
+  if(index<text.length){
+    element.innerHTML+=text[index];
+    setTimeout(()=>typeChar(element,text,index+1,delay,callback),delay);
+  } else { setTimeout(callback,50); }
+}
+
+function typeLineObj(lineObj,callback){
+  const userSpan=document.createElement('span'); userSpan.className='user'; userSpan.textContent=lineObj.user+' ';
+  terminal.appendChild(userSpan);
+  const cmdSpan=document.createElement('span'); cmdSpan.className='command'; terminal.appendChild(cmdSpan);
+  const delay=(i<5)?40:20;
+  typeChar(cmdSpan,lineObj.cmd,0,delay,()=>{
+    terminal.appendChild(document.createElement('br'));
+    if(lineObj.cmd==='msfconsole'){ terminal.innerHTML += "[*] Metasploit console started\n┌─[user@minia]─[~]\n└──╼ msf >\n"; }
+    if(lineObj.cmd.startsWith('hashid')){ terminal.innerHTML += "[+] Hash detected:\nMD5: 12ab34cd56...\nSHA1: 1a2b3c4d...\n"; }
+    callback();
+  });
+}
+
+// SHOW BIG TEXT
+function showBigTextSequence(){
+  terminal.style.display='none';
+  centerContent.style.display='block';
+  centerContent.classList.add('show');
+  const bigText=document.getElementById('bigText');
+  bigText.textContent='see you after some months in big day\ngraduation day';
+  setTimeout(()=>{ bigText.textContent='With regards\n\nMina Ayman'; },4000);
+  setTimeout(showLogo,8000);
+}
+
+// SHOW LOGO
+function showLogo(){
+  canvas.style.display='none';
+  centerContent.style.display='none';
+  terminal.style.display='none';
+  const logo=document.getElementById('logoContainer');
+  logo.style.display='block';
+}
+
+// RUN TERMINAL
+function nextLine(){
+  if(i<fixedLines.length){ typeLineObj(fixedLines[i],nextLine); i++; }
+  else { terminal.textContent=''; showBigTextSequence(); }
+}
+
+nextLine();
+</script>
+</body>
+</html>
